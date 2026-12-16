@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+
+{% block title %}Debts &amp; Suppliers · {{ shop.name }} · DukaFlow{% endblock %}
+{% block description %}Track debtors (debts), suppliers and overdue balances for {{ shop.name }}.{% endblock %}
+
+{% block header %}
+  {% set admin_section = 'ledger' %}
+  {% include "_admin_nav.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+  {% include "_renewal_banner.html" %}
+
+  <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-700">Debtors &amp; creditors</p>
+      <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Debts &amp; supplier ledger</h1>
+      <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Know who owes you and who you owe. Record it once, then follow up on WhatsApp when a balance is due.</p>
+    </div>
+    <button type="button" data-open-entry class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+      Add entry
+    </button>
+  </div>
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <section class="relative overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-sm sm:p-6" aria-labelledby="owed-to-us-heading">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="owed-to-us-heading" class="text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-800">Owed to us</p>
+          <p class="mt-1 text-sm font-medium text-emerald-900/70">Unpaid debts from customers</p>
+        </div>
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-users"></use></svg>
+        </span>
+      </div>
+      <p class="mt-4 break-words text-3xl font-black tracking-tight text-emerald-950">{{ summary.owed_to_us|kes }}</p>
+      <p class="mt-1 text-xs font-semibold text-emerald-800/80">{{ summary.debtors_unpaid }} unpaid debtor {{ 'entry' if summary.debtors_unpaid == 1 else 'entries' }}</p>
+    </section>
+
+    <section class="relative overflow-hidden rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-white p-5 shadow-sm sm:p-6" aria-labelledby="we-owe-heading">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="we-owe-heading" class="text-xs font-extrabold uppercase tracking-[0.14em] text-sky-800">We owe</p>
+          <p class="mt-1 text-sm font-medium text-sky-900/70">Unpaid balances to suppliers</p>
+        </div>
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-100 text-sky-800">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-receipt"></use></svg>
+        </span>
+      </div>
+      <p class="mt-4 break-words text-3xl font-black tracking-tight text-sky-950">{{ summary.we_owe|kes }}</p>
+      <p class="mt-1 text-xs font-semibold text-sky-800/80">{{ summary.creditors_unpaid }} unpaid supplier {{ 'entry' if summary.creditors_unpaid == 1 else 'entries' }}</p>
+    </section>
+  </div>
+  <p class="mt-2 px-1 text-xs text-slate-500">Totals include unpaid entries only. Paid entries stay in the list for your records.</p>
+
+  {% set tabs = [
+    {'key': 'all', 'label': 'All', 'count': counts.all},
+    {'key': 'debtors', 'label': 'Debtors / Debts', 'count': counts.debtors},
+    {'key': 'creditors', 'label': 'Suppliers / Creditors', 'count': counts.creditors},
+    {'key': 'overdue', 'label': 'Overdue', 'count': counts.overdue}
+  ] %}
+  <nav aria-label="Ledger filters" class="mt-6 flex gap-2 overflow-x-auto pb-1">
+    {% for tab in tabs %}
+      <a href="{{ url_for('main.ledger', slug=shop.slug, filter=tab.key, project=active_project) if active_project else url_for('main.ledger', slug=shop.slug, filter=tab.key) }}"
+         {% if active_filter == tab.key %}aria-current="page"{% endif %}
+         class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 {% if active_filter == tab.key %}{{ 'bg-red-600 text-white shadow-sm' if tab.key == 'overdue' else 'bg-brand-800 text-white shadow-sm' }}{% else %}bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+        {{ tab.label }}
+        <span class="rounded-full px-2 py-0.5 text-[11px] font-black {% if active_filter == tab.key %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">{{ tab.count }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if projects %}
+    <div class="mt-4 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+          <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"></use></svg>
+          Filter by project / site
+        </p>
+        {% if active_project %}
+          <p class="text-xs font-extrabold text-brand-800">Totals for: {{ active_project }}</p>
+        {% endif %}
+      </div>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <a href="{{ url_for('main.ledger', slug=shop.slug, filter=active_filter) }}" {% if not active_project %}aria-current="page"{% endif %} class="inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 {% if not active_project %}bg-brand-800 text-white shadow-sm{% else %}bg-slate-50 text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-100{% endif %}">All sites</a>
+        {% for site in projects %}
+          <a href="{{ url_for('main.ledger', slug=shop.slug, filter=active_filter, project=site) }}" {% if active_project == site %}aria-current="page"{% endif %} class="inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 {% if active_project == site %}bg-brand-800 text-white shadow-sm{% else %}bg-slate-50 text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-100{% endif %}">{{ site }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if entries %}
+    <div class="mt-4 space-y-3">
+      {% for entry in entries %}
+        {% set overdue = entry.is_overdue(today) %}
+        <article class="rounded-3xl border p-4 shadow-sm sm:p-5 {% if overdue %}border-red-300 bg-red-50/70 ring-1 ring-inset ring-red-200{% else %}border-slate-200 bg-white{% endif %}">
+          <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                {% if entry.entry_type == 'DEBTOR' %}
+                  <span class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-brand-800 ring-1 ring-inset ring-brand-600/15">Debtor &middot; Debts</span>
+                {% else %}
+                  <span class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-sky-800 ring-1 ring-inset ring-sky-600/15">Supplier &middot; Creditor</span>
+                {% endif %}
+
+                {% if entry.is_paid %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg>
+                    Paid
+                  </span>
+                {% elif overdue %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-extrabold text-red-800 ring-1 ring-inset ring-red-600/20">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg>
+                    Overdue
+                  </span>
+                {% endif %}
+              </div>
+
+              <h2 class="mt-2.5 text-lg font-black leading-snug text-slate-950">{{ entry.party_name }}</h2>
+              {% if entry.party_phone %}
+                <p class="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600">
+                  <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-phone"></use></svg>
+                  {{ entry.party_phone|phone_fmt }}
+                </p>
+              {% endif %}
+              {% if entry.project_site %}
+                <p class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-700">
+                  <svg class="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"></use></svg>
+                  <span class="truncate">Project / site: {{ entry.project_site }}</span>
+                </p>
+              {% endif %}
+              {% if entry.notes %}
+                <p class="mt-2 max-w-2xl text-sm leading-relaxed {% if overdue %}text-red-900/80{% else %}text-slate-600{% endif %}">{{ entry.notes }}</p>
+              {% endif %}
+              <p class="mt-3 inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-extrabold {% if overdue %}text-red-700{% elif entry.is_paid %}text-slate-500{% else %}text-slate-600{% endif %}">
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-calendar"></use></svg>
+                <span>Due {{ entry.due_date|date_ke }}</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>{{ entry.due_status(today) }}</span>
+              </p>
+            </div>
+
+            <div class="flex shrink-0 flex-col gap-3 md:items-end">
+              <div class="md:text-right">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.12em] {% if overdue %}text-red-700{% else %}text-slate-500{% endif %}">
+                  {% if entry.entry_type == 'DEBTOR' %}Amount owed to us{% else %}Amount we owe{% endif %}
+                </p>
+                <p class="mt-0.5 text-2xl font-black tracking-tight {% if entry.is_paid %}text-slate-400 line-through decoration-slate-300 decoration-2{% elif overdue %}text-red-800{% else %}text-slate-950{% endif %}">{{ entry.amount_kes|kes }}</p>
+              </div>
+
+              {% if not entry.is_paid %}
+                <div class="flex flex-wrap items-center gap-2 md:justify-end">
+                  <form method="post" action="{{ url_for('main.mark_ledger_entry_paid', slug=shop.slug, entry_id=entry.id) }}" class="inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="filter" value="{{ active_filter }}">
+                    <input type="hidden" name="project" value="{{ active_project or '' }}">
+                    <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-accent px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg>
+                      Mark as Paid
+                    </button>
+                  </form>
+
+                  {% if entry.entry_type == 'DEBTOR' %}
+                    {% set statement = statements.get(entry.id) %}
+                    {% if statement %}
+                      <a href="{{ statement }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-emerald-300 bg-white px-4 text-sm font-extrabold text-emerald-800 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100" aria-label="Send payment statement on WhatsApp to {{ entry.party_name }}">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chat"></use></svg>
+                        Send Statement on WhatsApp
+                      </a>
+                    {% else %}
+                      <button type="button" disabled title="Add a valid phone number to send a statement." class="inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 px-4 text-sm font-extrabold text-slate-400">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chat"></use></svg>
+                        Send Statement on WhatsApp
+                      </button>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:p-10">
+      <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-800">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-receipt"></use></svg>
+      </span>
+      {% if counts.all == 0 %}
+        <h2 class="mt-4 text-xl font-black text-slate-950">No entries yet.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">Record money a customer owes you (a debtor) or a balance you owe a supplier (a creditor). DukaFlow will keep the totals and flag overdue items for you.</p>
+        <button type="button" data-open-entry class="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+          Add your first entry
+        </button>
+      {% elif active_filter == 'overdue' %}
+        <h2 class="mt-4 text-xl font-black text-slate-950">No overdue balances.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">Every unpaid entry is still within its due date. Good work keeping debts on track.</p>
+      {% elif active_filter == 'debtors' %}
+        <h2 class="mt-4 text-xl font-black text-slate-950">No debtors yet.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">When a customer takes goods on credit, add them as a debtor to track the balance and due date.</p>
+      {% elif active_filter == 'creditors' %}
+        <h2 class="mt-4 text-xl font-black text-slate-950">No suppliers yet.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">When you take stock from a supplier on credit, add the balance here so you know what the shop owes.</p>
+      {% else %}
+        <h2 class="mt-4 text-xl font-black text-slate-950">Nothing to show here.</h2>
+        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">Try another filter or add a new entry.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <p class="mt-6 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-500">
+    <strong class="font-extrabold text-slate-700">How payment statements work:</strong> the WhatsApp button opens a chat with a branded statement already written. It includes the shop name, project or site, exact balance, due date and the shop's M-Pesa payment details. You still press send in WhatsApp. Mark an entry as paid once the money has been received or paid out.
+  </p>
+
+  {# ------------------------------------------------------------------ #}
+  {# Add ledger entry dialog                                           #}
+  {# ------------------------------------------------------------------ #}
+  <datalist id="credit-buyer-options">
+    {% for profile in credit_profiles %}
+      <option value="{{ profile.name }}"></option>
+    {% endfor %}
+  </datalist>
+  <datalist id="project-site-options">
+    {% for site in projects %}
+      <option value="{{ site }}"></option>
+    {% endfor %}
+  </datalist>
+
+  {% set fd = ledger_state.formData %}
+  <dialog id="entry-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-700">Debts &amp; suppliers</p>
+          <h2 class="mt-1 text-xl font-black text-slate-950">Add a ledger entry</h2>
+          <p class="mt-1 text-sm leading-relaxed text-slate-600">Record a customer debt or a supplier balance with its due date.</p>
+        </div>
+        <button type="button" data-close-dialog class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Close add entry dialog">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      {% if ledger_state.formErrors.get('_form') %}
+        <p class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ ledger_state.formErrors.get('_form') }}</p>
+      {% endif %}
+
+      {% if credit_hold %}
+        <div data-credit-hold tabindex="-1" class="mt-4 rounded-2xl border-2 border-red-600 bg-red-50 p-4 focus:outline-none" role="alert">
+          <p class="text-sm font-black uppercase tracking-wide text-red-700">{{ credit_hold.title }}</p>
+          <p class="mt-1 text-xs font-extrabold text-red-900">Blocked buyer: {{ credit_hold.party_name }}</p>
+          {% if credit_hold.profile_name %}
+            <p class="mt-0.5 text-xs font-semibold text-red-800">Matched credit profile: {{ credit_hold.profile_name }}</p>
+          {% endif %}
+          <ul class="mt-2 space-y-1.5 text-sm font-semibold leading-relaxed text-red-800">
+            {% for reason in credit_hold.reasons %}
+              <li class="flex items-start gap-2"><span aria-hidden="true">&bull;</span><span>{{ reason }}</span></li>
+            {% endfor %}
+          </ul>
+          {% if hold_error %}
+            <p data-hold-error class="mt-3 rounded-xl border border-red-300 bg-white px-3 py-2 text-sm font-extrabold text-red-800">{{ hold_error }}</p>
+          {% endif %}
+          {% if not credit_hold.can_override %}
+            <p class="mt-3 text-sm font-semibold leading-relaxed text-red-900">An owner override PIN is needed to approve this entry. Set it in <a href="{{ url_for('main.credit_controls', slug=shop.slug) }}" class="font-extrabold underline decoration-red-400 underline-offset-2 hover:text-red-950">Credit controls</a> first.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('main.create_ledger_entry', slug=shop.slug) }}" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <fieldset>
+          <legend class="text-sm font-extrabold text-slate-800">What kind of entry is this?</legend>
+          {% set selected_type = fd.get('entry_type', 'DEBTOR') %}
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <label class="relative block cursor-pointer">
+              <input type="radio" name="entry_type" value="DEBTOR" class="peer sr-only" {% if selected_type == 'DEBTOR' %}checked{% endif %}>
+              <span class="block rounded-2xl border-2 border-slate-200 bg-white p-3.5 transition peer-checked:border-brand-700 peer-checked:bg-brand-50 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100">
+                <span class="block text-sm font-extrabold text-slate-950">Debtor (Debts)</span>
+                <span class="mt-0.5 block text-xs font-medium leading-relaxed text-slate-600">A customer owes the shop.</span>
+              </span>
+            </label>
+            <label class="relative block cursor-pointer">
+              <input type="radio" name="entry_type" value="CREDITOR" class="peer sr-only" {% if selected_type == 'CREDITOR' %}checked{% endif %}>
+              <span class="block rounded-2xl border-2 border-slate-200 bg-white p-3.5 transition peer-checked:border-sky-700 peer-checked:bg-sky-50 peer-focus-visible:ring-4 peer-focus-visible:ring-sky-100">
+                <span class="block text-sm font-extrabold text-slate-950">Creditor (Supplier)</span>
+                <span class="mt-0.5 block text-xs font-medium leading-relaxed text-slate-600">The shop owes a supplier.</span>
+              </span>
+            </label>
+          </div>
+          {% if ledger_state.formErrors.get('entry_type') %}<p class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('entry_type') }}</p>{% endif %}
+        </fieldset>
+
+        <div>
+          <label for="entry-party-name" class="block text-sm font-extrabold text-slate-800">Party name</label>
+          <input id="entry-party-name" name="party_name" type="text" required maxlength="120" autocomplete="off" list="credit-buyer-options" value="{{ fd.get('party_name', '') }}" placeholder="e.g. Peter Mwangi (Fundi) or Kenya Steel Distributors" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('party_name') %}aria-invalid="true" aria-describedby="entry-party-name-error"{% endif %}>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-500">Pick a saved credit buyer to use their credit limit, or type the exact buyer name. Credit profiles are managed in <a href="{{ url_for('main.credit_controls', slug=shop.slug) }}" class="font-extrabold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">Credit controls</a>.</p>
+          {% if ledger_state.formErrors.get('party_name') %}<p id="entry-party-name-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('party_name') }}</p>{% endif %}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="entry-party-phone" class="block text-sm font-extrabold text-slate-800">Phone <span class="font-medium text-slate-400">(optional, for WhatsApp statements)</span></label>
+            <input id="entry-party-phone" name="party_phone" type="tel" maxlength="20" autocomplete="off" value="{{ fd.get('party_phone', '') }}" placeholder="e.g. 0712 345 678" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('party_phone') %}aria-invalid="true" aria-describedby="entry-party-phone-error"{% endif %}>
+            {% if ledger_state.formErrors.get('party_phone') %}<p id="entry-party-phone-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('party_phone') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="entry-amount" class="block text-sm font-extrabold text-slate-800">Amount (KES)</label>
+            <input id="entry-amount" name="amount_kes" type="number" inputmode="numeric" min="1" max="{{ max_kes }}" step="1" required value="{{ fd.get('amount_kes', '') }}" placeholder="e.g. 12500" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('amount_kes') %}aria-invalid="true" aria-describedby="entry-amount-error"{% endif %}>
+            {% if ledger_state.formErrors.get('amount_kes') %}<p id="entry-amount-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('amount_kes') }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="entry-due-date" class="block text-sm font-extrabold text-slate-800">Due date</label>
+            <input id="entry-due-date" name="due_date" type="date" required value="{{ fd.get('due_date', ledger_state.defaults.due_date) }}" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('due_date') %}aria-invalid="true" aria-describedby="entry-due-date-error"{% endif %}>
+            {% if ledger_state.formErrors.get('due_date') %}<p id="entry-due-date-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('due_date') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="entry-project-site" class="block text-sm font-extrabold text-slate-800">Project / site <span class="font-medium text-slate-400">(optional)</span></label>
+            <input id="entry-project-site" name="project_site" type="text" maxlength="120" autocomplete="off" list="project-site-options" value="{{ fd.get('project_site', '') }}" placeholder="e.g. Westlands Office Fit-Out or Site B" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('project_site') %}aria-invalid="true" aria-describedby="entry-project-site-error"{% endif %}>
+            {% if ledger_state.formErrors.get('project_site') %}<p id="entry-project-site-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('project_site') }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label for="entry-notes" class="block text-sm font-extrabold text-slate-800">Notes <span class="font-medium text-slate-400">(optional)</span></label>
+          <textarea id="entry-notes" name="notes" rows="2" maxlength="300" placeholder="e.g. Cement and roofing sheets for the Kahawa site." class="mt-1.5 block w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if ledger_state.formErrors.get('notes') %}aria-invalid="true" aria-describedby="entry-notes-error"{% endif %}>{{ fd.get('notes', '') }}</textarea>
+          {% if ledger_state.formErrors.get('notes') %}<p id="entry-notes-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ ledger_state.formErrors.get('notes') }}</p>{% endif %}
+        </div>
+
+        {% if credit_hold and credit_hold.can_override %}
+          <div class="rounded-2xl border-2 border-red-300 bg-red-50 p-4">
+            <label for="entry-override-pin" class="block text-sm font-extrabold text-red-900">Owner override PIN</label>
+            <p class="mt-1 text-xs leading-relaxed text-red-800">Enter the separate owner override PIN to approve and save this blocked credit entry. The regular staff PIN will not work.</p>
+            <input id="entry-override-pin" name="override_pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="off" placeholder="Owner override PIN" class="mt-2 block h-12 w-full rounded-2xl border border-red-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-red-600 focus:outline-none focus:ring-4 focus:ring-red-100" aria-describedby="entry-override-pin-help">
+            <p id="entry-override-pin-help" class="mt-1.5 text-xs font-semibold leading-relaxed text-red-900">By entering this PIN you approve this credit exception. Wrong attempts are limited and lock for 5 minutes.</p>
+          </div>
+        {% endif %}
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Cancel</button>
+          {% if credit_hold and credit_hold.can_override %}
+            <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-700 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-shield"></use></svg>
+              Approve &amp; save override
+            </button>
+          {% elif credit_hold %}
+            <a href="{{ url_for('main.credit_controls', slug=shop.slug) }}" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-lock"></use></svg>
+              Set override PIN
+            </a>
+          {% else %}
+            <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg>
+              Save entry
+            </button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </dialog>
+</div>
+
+<script type="application/json" id="ledger-state">{{ ledger_state|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    'use strict';
+
+    var dialog = document.getElementById('entry-dialog');
+    if (!dialog) return;
+
+    function openDialog() {
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+      var holdAlert = dialog.querySelector('[data-credit-hold]');
+      if (holdAlert) {
+        dialog.scrollTop = 0;
+        holdAlert.focus();
+      } else {
+        var firstField = dialog.querySelector('[name="party_name"]');
+        if (firstField) firstField.focus();
+      }
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-open-entry]')).forEach(function (button) {
+      button.addEventListener('click', openDialog);
+    });
+
+    var state = {};
+    var stateNode = document.getElementById('ledger-state');
+    if (stateNode) {
+      try {
+        state = JSON.parse(stateNode.textContent || '{}');
+      } catch (error) {
+        state = {};
+      }
+    }
+    if (state.openModal) openDialog();
+  })();
+</script>
+{% endblock %}

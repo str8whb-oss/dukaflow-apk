@@ -1,0 +1,22 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% set flash_styles = {
+      'success': {'box': 'border-emerald-200 bg-emerald-50 text-emerald-950', 'icon': 'check', 'btn': 'text-emerald-700 hover:bg-emerald-100'},
+      'error': {'box': 'border-red-200 bg-red-50 text-red-950', 'icon': 'alert', 'btn': 'text-red-700 hover:bg-red-100'},
+      'warning': {'box': 'border-amber-300 bg-amber-50 text-amber-950', 'icon': 'alert', 'btn': 'text-amber-800 hover:bg-amber-100'},
+      'info': {'box': 'border-sky-200 bg-sky-50 text-sky-950', 'icon': 'info', 'btn': 'text-sky-700 hover:bg-sky-100'}
+    } %}
+    <div class="mt-4 space-y-3" aria-live="polite">
+      {% for category, message in messages %}
+        {% set style = flash_styles.get(category, flash_styles['info']) %}
+        <div data-flash role="{{ 'alert' if category in ['error', 'warning'] else 'status' }}" class="flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-sm {{ style.box }}">
+          <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ style.icon }}"></use></svg>
+          <p class="min-w-0 flex-1 leading-relaxed">{{ message }}</p>
+          <button type="button" data-dismiss-flash class="-my-1 -mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-current {{ style.btn }}" aria-label="Dismiss message">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

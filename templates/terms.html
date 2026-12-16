@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of Service · DukaFlow{% endblock %}
+{% block description %}The terms that apply when you use DukaFlow to run a shop catalogue, track stock and manage your debtor and creditor ledger.{% endblock %}
+
+{% block header %}{% include "_site_header.html" %}{% endblock %}
+
+{% block content %}
+<article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+  <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl pr-3 text-sm font-bold text-brand-800 transition hover:text-brand-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+    Back to DukaFlow
+  </a>
+
+  <header class="mt-6">
+    <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Legal</p>
+    <h1 class="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Terms of Service</h1>
+    <p class="mt-2 text-sm text-slate-500">Last updated: 15 December 2026</p>
+  </header>
+
+  <div class="mt-8 space-y-8 rounded-3xl border border-slate-200 bg-white p-6 text-[15px] leading-relaxed text-slate-700 shadow-sm sm:p-8">
+    <section>
+      <h2 class="text-xl font-black text-slate-950">1. About these terms</h2>
+      <p class="mt-2">These terms apply when a shop owner, staff member or DukaFlow team member uses DukaFlow ("the service"). DukaFlow provides a web-based catalogue, stock manager and debtors/creditors ledger for shops in Kenya. By using the service, you agree to these terms. If you use DukaFlow for a shop, you confirm that you are allowed to act for that shop.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">2. Shop accounts and PIN security</h2>
+      <p class="mt-2">Access to a shop's admin area uses a 4 to 6 digit PIN. The shop owner is responsible for keeping the PIN private and for sharing it only with trusted staff. You must tell DukaFlow support immediately if you believe your PIN has been shared with the wrong person. DukaFlow may reset a shop PIN and sign out existing admin sessions to protect the shop.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">3. Your shop content</h2>
+      <p class="mt-2">You are responsible for the item names, SKUs, categories, prices, stock levels and ledger entries you add to your shop. Prices are entered in Kenya Shillings (KES). You must keep your catalogue, stock levels, prices and credit limits accurate and lawful. DukaFlow is not responsible for losses caused by wrong prices, stock counts or credit limits that you enter. DukaFlow stores your content to display it to your customers and to provide the admin tools you use.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">4. Customer orders and WhatsApp</h2>
+      <p class="mt-2">DukaFlow helps a customer prepare an itemised order or quote and open WhatsApp with a message addressed to the shop's WhatsApp number. The customer still chooses whether to send that message. DukaFlow does not process payments, confirm stock, arrange delivery or form part of the sale contract between the shop and its customer. The shop and the customer must agree on price, availability, payment and delivery directly.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">5. Subscriptions, billing and suspension</h2>
+      <p class="mt-2">Each new shop starts with a 14-day free trial unless DukaFlow agrees otherwise. After the trial, the shop pays a monthly subscription fee in Kenya Shillings (KES), collected through M-Pesa. The public catalogue stays visible while the shop is active and the subscription has not expired. If a subscription is not renewed, DukaFlow automatically suspends the shop and customers see a paused notice instead of prices and stock. Data is kept for a 30-day grace period after suspension so the owner can renew and recover it; after that period DukaFlow may delete the shop data. Renewal is arranged with DukaFlow support, normally through M-Pesa. DukaFlow may extend a subscription after the payment is confirmed. Subscription fees are not refundable unless required by law.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">6. Acceptable use</h2>
+      <p class="mt-2">You must not use DukaFlow to break the law, publish false or harmful content, send abusive or misleading messages through WhatsApp reminders, try to access another shop's data, or interfere with the service's security, availability or performance. Automated scraping, overload attacks and attempts to bypass rate limits or authentication are not allowed. DukaFlow may pause a shop or remove content that breaks these rules.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">7. Availability and changes</h2>
+      <p class="mt-2">DukaFlow aims to keep the service available and accurate, but it is provided on an "as available" basis. Mobile networks, WhatsApp, hosting providers and maintenance can cause interruptions. DukaFlow may improve, change or discontinue a feature. Where a change materially affects a paid subscription, DukaFlow will give reasonable notice through the admin area or the shop's contact details.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">8. Liability</h2>
+      <p class="mt-2">To the extent allowed by Kenyan law, DukaFlow is not liable for lost profits, lost sales, stock losses, delivery disputes, or indirect losses that come from using or being unable to use the service. Shops remain responsible for checking stock, prices, ledger entries and customer payments. Nothing in these terms limits rights that cannot be limited by law.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">9. Ending use</h2>
+      <p class="mt-2">A shop may stop using DukaFlow at any time. DukaFlow may pause or close a shop that breaks these terms, creates a security risk, or does not renew its subscription. On closure, data may be kept for as long as needed for legal, accounting or security reasons, as described in the Privacy Policy.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">10. Governing law and contact</h2>
+      <p class="mt-2">These terms are governed by the laws of Kenya. If a dispute arises, the parties should first try to resolve it in good faith through DukaFlow support. Questions about these terms can be sent to DukaFlow support{% if support_whatsapp %} on WhatsApp at <a href="https://wa.me/{{ support_whatsapp }}" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">{{ support_whatsapp|phone_fmt }}</a>{% else %} through your usual DukaFlow support contact{% endif %}.</p>
+    </section>
+  </div>
+
+  <p class="mt-6 text-sm text-slate-500">See also the <a href="{{ url_for('main.privacy') }}" class="font-bold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">Privacy Policy</a>.</p>
+</article>
+{% endblock %}
+
+{% block footer %}{% include "_site_footer.html" %}{% endblock %}

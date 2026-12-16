@@ -1,0 +1,63 @@
+{
+  "id": "/",
+  "name": "DukaFlow",
+  "short_name": "DukaFlow",
+  "description": "Live prices on WhatsApp, simple stock control and a clear debts book for Kenyan hardware, auto spare parts and wholesale shops.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F7F4",
+  "theme_color": "#0F2922",
+  "lang": "en-KE",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "shopping"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live demo catalogue",
+      "short_name": "Demo shop",
+      "description": "Browse the Savannah Hardware & Spares demo catalogue.",
+      "url": "/shop/savannah-hardware",
+      "icons": [
+        {
+          "src": "/static/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Demo owner admin",
+      "short_name": "Demo admin",
+      "description": "Sign in to the demo shop inventory and ledger.",
+      "url": "/shop/savannah-hardware/login",
+      "icons": [
+        {
+          "src": "/static/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

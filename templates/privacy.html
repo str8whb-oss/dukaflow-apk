@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy · DukaFlow{% endblock %}
+{% block description %}How DukaFlow collects, uses and protects shop details, catalogue data and ledger information, and how the WhatsApp order drawer handles customer details.{% endblock %}
+
+{% block header %}{% include "_site_header.html" %}{% endblock %}
+
+{% block content %}
+<article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+  <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl pr-3 text-sm font-bold text-brand-800 transition hover:text-brand-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+    Back to DukaFlow
+  </a>
+
+  <header class="mt-6">
+    <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Legal</p>
+    <h1 class="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Privacy Policy</h1>
+    <p class="mt-2 text-sm text-slate-500">Last updated: 15 December 2026</p>
+  </header>
+
+  <div class="mt-8 space-y-8 rounded-3xl border border-slate-200 bg-white p-6 text-[15px] leading-relaxed text-slate-700 shadow-sm sm:p-8">
+    <section>
+      <h2 class="text-xl font-black text-slate-950">1. Who we are</h2>
+      <p class="mt-2">DukaFlow provides shop catalogue, stock and ledger tools for Kenyan hardware, auto spare parts and wholesale shops. This policy explains what personal data DukaFlow handles, why we handle it, and the choices you have. It applies to this website and to the shop catalogues and admin areas we operate.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">2. Data we collect</h2>
+      <ul class="mt-2 list-disc space-y-1.5 pl-5 marker:text-brand-700">
+        <li><strong>Shop and owner details:</strong> shop name, slug, category, WhatsApp number, owner name, owner phone number and a hashed shop PIN. We never store the PIN in plain text.</li>
+        <li><strong>Shop content:</strong> products, SKUs, categories, prices, stock levels, low-stock alert levels, and ledger entries such as party names, party phone numbers, amounts, notes, due dates and paid status.</li>
+        <li><strong>Account and security data:</strong> Master Control username (from server configuration), login timestamps, rate-limit counters, IP address and basic request logs needed to protect the service.</li>
+        <li><strong>Usage and device data:</strong> standard web-server logs such as browser type, pages requested and error details. The Progressive Web App may store public pages you have visited in your browser cache so they open faster or show an offline screen.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">3. Customer order drawer and WhatsApp</h2>
+      <p class="mt-2">When a customer uses the order or quote drawer, the items, quantities, name and delivery location they enter stay in their browser. DukaFlow does not send or store those order details on its servers. When the customer taps "Send Order on WhatsApp", their browser opens WhatsApp with a prepared message. The customer decides whether to send it. WhatsApp then handles that message under its own privacy terms. Shops should use customer contact details from WhatsApp only to respond to the order and as allowed by law.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">4. Cookies and sessions</h2>
+      <p class="mt-2">DukaFlow uses a strictly necessary session cookie to keep a shop owner signed in and to protect forms against cross-site request forgery. The session cookie is signed, HTTP-only and set to SameSite=Lax. The Master Control panel uses the same session mechanism with a separate login. We do not use advertising cookies or third-party analytics cookies. The Tailwind CSS framework is loaded from a public CDN, which receives standard request information such as your IP address when your browser fetches it.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">5. How we use data</h2>
+      <ul class="mt-2 list-disc space-y-1.5 pl-5 marker:text-brand-700">
+        <li>To show a shop's catalogue to its customers and keep the catalogue live while the subscription is active.</li>
+        <li>To let authorised shop staff update stock, prices and ledger entries.</li>
+        <li>To let DukaFlow support create shops, renew or pause subscriptions, and reset shop PINs.</li>
+        <li>To protect the service against fraud, abuse, unauthorised access and attacks.</li>
+        <li>To keep records needed for accounting, tax and legal obligations.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">6. Sharing data and isolation</h2>
+      <p class="mt-2">DukaFlow keeps each shop's data isolated from every other shop and never sells personal data to third parties. Shop catalogue information is public by design: anyone with the shop link can see item names, prices and stock badges while the catalogue is live. We share data only with service providers who host or protect the service, with professional advisers where necessary, or with authorities when the law requires it. A customer's order message is shared with the shop only when the customer chooses to send it through WhatsApp.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">7. Retention</h2>
+      <p class="mt-2">We keep shop and ledger data while the shop uses DukaFlow. If a subscription is suspended, data is kept for a 30-day grace period so the owner can renew and recover it; after that period DukaFlow may delete the shop data. We may keep records longer where needed for legal, accounting, dispute or security reasons. Server logs are kept for a limited period unless they are needed to investigate a security incident. Browser caches and service-worker caches stay on the customer's or owner's device until cleared.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">8. Security</h2>
+      <p class="mt-2">DukaFlow hashes PINs and passwords with Werkzeug's scrypt method, limits repeated login attempts, protects forms with CSRF tokens, separates each shop's data, and sends security headers with every response. No system is completely secure. Shop owners should use a PIN that is not easy to guess, keep it private, and tell DukaFlow support at once if they suspect misuse.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">9. Your rights</h2>
+      <p class="mt-2">The Kenya Data Protection Act, 2019 gives people rights over their personal data, including the right to be informed, to access their data, to ask for correction or deletion where the law allows, and to object to certain processing. A shop owner may request an export of their shop and ledger data, or deletion of the shop, by contacting DukaFlow support using the details below. We may need to verify that you are the shop owner or the person the data belongs to before we act. You may also complain to the Office of the Data Protection Commissioner in Kenya.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-black text-slate-950">10. Changes and contact</h2>
+      <p class="mt-2">We may update this policy when the service or the law changes. The "Last updated" date at the top shows the latest version. Questions or privacy requests can be sent to DukaFlow support{% if support_whatsapp %} on WhatsApp at <a href="https://wa.me/{{ support_whatsapp }}" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">{{ support_whatsapp|phone_fmt }}</a>{% else %} through your usual DukaFlow support contact{% endif %}.</p>
+    </section>
+  </div>
+
+  <p class="mt-6 text-sm text-slate-500">See also the <a href="{{ url_for('main.terms') }}" class="font-bold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">Terms of Service</a>.</p>
+</article>
+{% endblock %}
+
+{% block footer %}{% include "_site_footer.html" %}{% endblock %}

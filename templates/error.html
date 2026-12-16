@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · DukaFlow{% endblock %}
+{% block description %}{{ title }} on DukaFlow.{% endblock %}
+
+{% block header %}
+<header class="border-b border-brand-950/10 bg-cream/90">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <a href="{{ url_for('main.landing') }}" class="flex min-h-11 items-center gap-2.5 rounded-xl pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-800 text-white">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-store"></use></svg>
+      </span>
+      <span class="text-lg font-black tracking-tight text-brand-950">Duka<span class="text-brand-600">Flow</span></span>
+    </a>
+    <span class="text-xs font-extrabold uppercase tracking-[0.14em] text-slate-400">Error {{ code }}</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
+  <p class="text-7xl font-black tracking-tighter text-brand-200 sm:text-8xl" aria-hidden="true">{{ code }}</p>
+  <span class="mt-4 grid h-14 w-14 place-items-center rounded-2xl bg-white text-brand-800 shadow-sm ring-1 ring-inset ring-slate-200">
+    {% if code == 403 %}
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-lock"></use></svg>
+    {% elif code == 429 %}
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-clock"></use></svg>
+    {% else %}
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg>
+    {% endif %}
+  </span>
+  <h1 class="mt-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{{ title }}</h1>
+  <p class="mt-3 max-w-md text-base leading-relaxed text-slate-600">{{ message }}</p>
+
+  <div class="mt-7 flex w-full flex-col justify-center gap-3 sm:flex-row">
+    <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"></use></svg>
+      Go to the home page
+    </a>
+    <a href="{{ url_for('main.shop_catalogue', slug='savannah-hardware') }}" class="inline-flex min-h-14 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-extrabold text-slate-800 transition hover:border-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      Open the live demo
+    </a>
+  </div>
+</section>
+{% endblock %}

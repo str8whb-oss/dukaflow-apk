@@ -1,0 +1,25 @@
+<footer class="border-t border-brand-950/10 bg-white">
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+      <div class="max-w-sm">
+        <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-11 items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+          <span class="grid h-10 w-10 place-items-center rounded-2xl bg-brand-800 text-white">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-store"></use></svg>
+          </span>
+          <span class="text-xl font-black tracking-tight text-brand-950">Duka<span class="text-brand-600">Flow</span></span>
+        </a>
+        <p class="mt-3 text-sm leading-relaxed text-slate-600">Live prices, simple stock control and a clear debts book for Kenyan hardware, auto spare parts and wholesale shops.</p>
+      </div>
+
+      <nav aria-label="Footer navigation" class="grid grid-cols-2 gap-x-10 gap-y-1 text-sm sm:flex sm:flex-wrap sm:gap-x-2">
+        <a href="{{ url_for('main.shop_catalogue', slug='savannah-hardware') }}" class="inline-flex min-h-11 items-center rounded-xl px-3 font-bold text-slate-700 transition hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">Live demo</a>
+        <a href="{{ url_for('main.shop_login', slug='savannah-hardware') }}" class="inline-flex min-h-11 items-center rounded-xl px-3 font-bold text-slate-700 transition hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">Owner login</a>
+        <a href="{{ url_for('main.terms') }}" class="inline-flex min-h-11 items-center rounded-xl px-3 font-bold text-slate-700 transition hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">Terms of Service</a>
+        <a href="{{ url_for('main.privacy') }}" class="inline-flex min-h-11 items-center rounded-xl px-3 font-bold text-slate-700 transition hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">Privacy Policy</a>
+      </nav>
+    </div>
+    <div class="mt-8 border-t border-slate-100 pt-6 text-xs leading-relaxed text-slate-500">
+      &copy; {{ current_year }} DukaFlow. Built for Kenyan hardware, auto spares and wholesale shops.
+    </div>
+  </div>
+</footer>

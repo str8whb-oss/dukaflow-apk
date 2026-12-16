@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Something went wrong · DukaFlow{% endblock %}
+{% block description %}An unexpected error happened on DukaFlow.{% endblock %}
+
+{% block header %}{% include "_site_header.html" %}{% endblock %}
+
+{% block content %}
+<section class="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
+  <p class="text-7xl font-black tracking-tighter text-brand-200 sm:text-8xl" aria-hidden="true">500</p>
+  <span class="mt-4 grid h-14 w-14 place-items-center rounded-2xl bg-white text-red-700 shadow-sm ring-1 ring-inset ring-red-200">
+    <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg>
+  </span>
+  <h1 class="mt-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Something went wrong</h1>
+  <p class="mt-3 max-w-md text-base leading-relaxed text-slate-600">{{ message }}</p>
+
+  <div class="mt-7 flex w-full flex-col justify-center gap-3 sm:flex-row">
+    <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"></use></svg>
+      Go to the home page
+    </a>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer %}{% include "_site_footer.html" %}{% endblock %}

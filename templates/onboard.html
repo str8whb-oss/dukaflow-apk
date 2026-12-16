@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Create your shop · DukaFlow{% endblock %}
+{% block description %}Create your own DukaFlow shop in a few quick steps. 14-day free trial, no credit card.{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+  <div class="mb-4 flex justify-end">
+    <a href="{{ url_for('main.landing') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+      Back
+    </a>
+  </div>
+  <div class="mb-6 text-center">
+    <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-accent-700">Get started</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Create your shop</h1>
+    <p class="mt-3 text-sm leading-relaxed text-slate-600">Answer a few quick questions. Your shop goes live in under a minute with a 14-day free trial.</p>
+  </div>
+
+  {% if errors.get('_form') %}
+    <p class="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ errors.get('_form') }}</p>
+  {% endif %}
+
+  <div class="rounded-3xl border border-stone-200 bg-white p-5 shadow-soft sm:p-7">
+    <div class="mb-5">
+      <div class="flex items-center justify-between text-xs font-extrabold text-slate-600">
+        <span id="step-label">Step 1 of 7</span>
+        <span id="step-name">Shop name</span>
+      </div>
+      <div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-100">
+        <div id="step-bar" class="h-full w-1/7 rounded-full bg-accent transition-all"></div>
+      </div>
+    </div>
+
+    <form id="onboard-form" method="post" action="{{ url_for('main.start_shop') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {# Step 1 #}
+      <div data-step class="space-y-4">
+        <label for="onboard-name" class="block text-base font-extrabold text-slate-900">What is your shop called?</label>
+        <input id="onboard-name" name="name" type="text" required maxlength="120" autocomplete="organization" value="{{ form_data.get('name', '') }}" placeholder="e.g. Rift Valley Hardware" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('name') %}aria-invalid="true" aria-describedby="onboard-name-error"{% endif %}>
+        {% if errors.get('name') %}<p id="onboard-name-error" class="text-sm font-semibold text-red-700">{{ errors.get('name') }}</p>{% endif %}
+        <div class="flex justify-end">
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 2 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-category" class="block text-base font-extrabold text-slate-900">What do you sell?</label>
+        <input id="onboard-category" name="category" type="text" required maxlength="80" autocomplete="off" list="onboard-category-options" value="{{ form_data.get('category', '') }}" placeholder="e.g. Hardware &amp; Auto Spares" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('category') %}aria-invalid="true" aria-describedby="onboard-category-error"{% endif %}>
+        <datalist id="onboard-category-options">
+          {% for option in category_suggestions %}
+            <option value="{{ option }}"></option>
+          {% endfor %}
+        </datalist>
+        {% if errors.get('category') %}<p id="onboard-category-error" class="text-sm font-semibold text-red-700">{{ errors.get('category') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 3 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-whatsapp" class="block text-base font-extrabold text-slate-900">Your shop WhatsApp number</label>
+        <p class="text-xs text-slate-500">Customer orders will arrive here. Format 2547XXXXXXXX.</p>
+        <input id="onboard-whatsapp" name="whatsapp_number" type="tel" required maxlength="20" autocomplete="tel" value="{{ form_data.get('whatsapp_number', '') }}" placeholder="254712345678" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('whatsapp_number') %}aria-invalid="true" aria-describedby="onboard-whatsapp-error"{% endif %}>
+        {% if errors.get('whatsapp_number') %}<p id="onboard-whatsapp-error" class="text-sm font-semibold text-red-700">{{ errors.get('whatsapp_number') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 4 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-owner-name" class="block text-base font-extrabold text-slate-900">Your name</label>
+        <input id="onboard-owner-name" name="owner_name" type="text" required maxlength="120" autocomplete="name" value="{{ form_data.get('owner_name', '') }}" placeholder="e.g. Grace Wanjiku" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('owner_name') %}aria-invalid="true" aria-describedby="onboard-owner-name-error"{% endif %}>
+        {% if errors.get('owner_name') %}<p id="onboard-owner-name-error" class="text-sm font-semibold text-red-700">{{ errors.get('owner_name') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 5 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-owner-phone" class="block text-base font-extrabold text-slate-900">Your phone (M-Pesa)</label>
+        <p class="text-xs text-slate-500">Used to verify subscription payments. Format 0712 345 678.</p>
+        <input id="onboard-owner-phone" name="owner_phone" type="tel" required maxlength="20" autocomplete="tel" value="{{ form_data.get('owner_phone', '') }}" placeholder="0712345678" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('owner_phone') %}aria-invalid="true" aria-describedby="onboard-owner-phone-error"{% endif %}>
+        {% if errors.get('owner_phone') %}<p id="onboard-owner-phone-error" class="text-sm font-semibold text-red-700">{{ errors.get('owner_phone') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 6 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-pin" class="block text-base font-extrabold text-slate-900">Choose a shop PIN</label>
+        <p class="text-xs text-slate-500">4 to 6 digits. You will use this to sign in.</p>
+        <input id="onboard-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="4 to 6 digits" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('pin') %}aria-invalid="true" aria-describedby="onboard-pin-error"{% endif %}>
+        {% if errors.get('pin') %}<p id="onboard-pin-error" class="text-sm font-semibold text-red-700">{{ errors.get('pin') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" data-next class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Next</button>
+        </div>
+      </div>
+
+      {# Step 7 #}
+      <div data-step class="space-y-4" hidden>
+        <label for="onboard-pin-confirm" class="block text-base font-extrabold text-slate-900">Confirm your PIN</label>
+        <input id="onboard-pin-confirm" name="pin_confirm" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="Type it again" class="block h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if errors.get('pin_confirm') %}aria-invalid="true" aria-describedby="onboard-pin-confirm-error"{% endif %}>
+        {% if errors.get('pin_confirm') %}<p id="onboard-pin-confirm-error" class="text-sm font-semibold text-red-700">{{ errors.get('pin_confirm') }}</p>{% endif %}
+        <div class="flex justify-between">
+          <button type="button" data-back class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-stone-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-stone-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-100">Back</button>
+          <button type="button" id="hold-confirm" class="relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-brand-800 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-brand-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200" aria-label="Hold to confirm and create your shop">
+            <span id="hold-confirm-fill" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-accent/45 transition-none" aria-hidden="true"></span>
+            <span class="relative z-10">Hold to confirm</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <p class="mt-6 text-center text-xs leading-relaxed text-slate-500">By creating a shop you agree to the <a href="{{ url_for('main.terms') }}" class="font-extrabold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">Terms of Service</a> and <a href="{{ url_for('main.privacy') }}" class="font-extrabold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">Privacy Policy</a>.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var steps = Array.from(document.querySelectorAll('[data-step]'));
+  var label = document.getElementById('step-label');
+  var nameEl = document.getElementById('step-name');
+  var bar = document.getElementById('step-bar');
+  var stepNames = ['Shop name', 'What you sell', 'WhatsApp number', 'Your name', 'Your phone', 'Choose PIN', 'Confirm PIN'];
+  var current = 0;
+  steps.forEach(function (step, i) {
+    if (step.querySelector('[aria-invalid="true"]')) current = i;
+  });
+  function show(i) {
+    if (i < 0 || i >= steps.length) return;
+    steps.forEach(function (step, idx) { step.hidden = idx !== i; });
+    current = i;
+    if (label) label.textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
+    if (nameEl) nameEl.textContent = stepNames[i];
+    if (bar) bar.style.width = ((i + 1) / steps.length * 100) + '%';
+    var input = steps[i].querySelector('input');
+    if (input) { try { input.focus(); } catch (e) {} }
+  }
+  document.querySelectorAll('[data-next]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var step = btn.closest('[data-step]');
+      var input = step.querySelector('input');
+      if (input && !input.checkValidity()) { input.reportValidity(); return; }
+      var idx = steps.indexOf(step);
+      if (idx < steps.length - 1) show(idx + 1);
+    });
+  });
+  document.querySelectorAll('[data-back]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var step = btn.closest('[data-step]');
+      var idx = steps.indexOf(step);
+      if (idx > 0) show(idx - 1);
+    });
+  });
+  show(current);
+
+  /* ------------------------------------------------------------------
+     Hold-to-confirm on the final step
+     ------------------------------------------------------------------ */
+  var holdButton = document.getElementById('hold-confirm');
+  var holdFill = document.getElementById('hold-confirm-fill');
+  var holdForm = document.getElementById('onboard-form');
+  var holdDuration = 1200;
+  var holding = false;
+  var holdStart = 0;
+  var holdFrame = null;
+  var submitted = false;
+
+  function resetHold() {
+    holding = false;
+    holdStart = 0;
+    if (holdFrame) { cancelAnimationFrame(holdFrame); holdFrame = null; }
+    if (holdFill) holdFill.style.width = '0%';
+  }
+
+  function completeHold() {
+    if (submitted) return;
+    submitted = true;
+    holding = false;
+    if (holdFrame) { cancelAnimationFrame(holdFrame); holdFrame = null; }
+    if (holdFill) holdFill.style.width = '100%';
+    if (holdButton) {
+      holdButton.disabled = true;
+      var label = holdButton.querySelector('.relative.z-10');
+      if (label) label.textContent = 'Creating...';
+    }
+    if (holdForm && typeof holdForm.requestSubmit === 'function') {
+      holdForm.requestSubmit();
+    } else if (holdForm) {
+      holdForm.submit();
+    }
+  }
+
+  function tickHold() {
+    if (!holding || submitted) return;
+    var elapsed = Date.now() - holdStart;
+    var pct = Math.min(100, (elapsed / holdDuration) * 100);
+    if (holdFill) holdFill.style.width = pct + '%';
+    if (elapsed >= holdDuration) {
+      completeHold();
+      return;
+    }
+    holdFrame = requestAnimationFrame(tickHold);
+  }
+
+  function startHold(event) {
+    if (submitted || holding) return;
+    var input = document.getElementById('onboard-pin-confirm');
+    if (input && !input.checkValidity()) { input.reportValidity(); return; }
+    if (event && event.preventDefault) event.preventDefault();
+    holding = true;
+    holdStart = Date.now();
+    if (holdButton) holdButton.setPointerCapture && event && event.pointerId !== undefined ? holdButton.setPointerCapture(event.pointerId) : null;
+    holdFrame = requestAnimationFrame(tickHold);
+  }
+
+  if (holdButton) {
+    holdButton.addEventListener('pointerdown', startHold);
+    holdButton.addEventListener('pointerup', resetHold);
+    holdButton.addEventListener('pointerleave', resetHold);
+    holdButton.addEventListener('pointercancel', resetHold);
+    holdButton.addEventListener('keydown', function (event) {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        startHold(event);
+      }
+    });
+    holdButton.addEventListener('keyup', function (event) {
+      if (event.key === ' ' || event.key === 'Enter') resetHold();
+    });
+  }
+})();
+</script>
+{% endblock %}

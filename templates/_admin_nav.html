@@ -1,0 +1,42 @@
+{% set admin_section = admin_section|default('inventory') %}
+<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-6">
+    <a href="{{ url_for('main.admin_inventory', slug=shop.slug) }}" class="flex min-w-0 items-center gap-2.5 rounded-xl pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-800 text-sm font-black text-white shadow-sm">{{ shop.name[:1]|upper }}</span>
+      <span class="min-w-0">
+        <span class="block truncate text-sm font-extrabold leading-tight text-slate-900">{{ shop.name }}</span>
+        <span class="block text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Owner admin</span>
+      </span>
+    </a>
+    <div class="flex shrink-0 items-center gap-1.5">
+      <a href="{{ url_for('main.shop_catalogue', slug=shop.slug) }}" target="_blank" rel="noopener" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-bold text-brand-800 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="View public shop catalogue (opens in a new tab)">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"></use></svg>
+        <span class="hidden sm:inline">View shop</span>
+      </a>
+      <form method="post" action="{{ url_for('main.shop_logout', slug=shop.slug) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Log out of shop admin">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-logout"></use></svg>
+          <span class="hidden sm:inline">Logout</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</header>
+  <nav aria-label="Shop admin sections" class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
+    <div class="flex items-center gap-1 rounded-full border border-slate-300/80 bg-white/70 px-2 py-1.5 shadow-lg backdrop-blur-md ring-1 ring-slate-200/70">
+      <a href="{{ url_for('main.admin_inventory', slug=shop.slug) }}" {% if admin_section == 'inventory' %}aria-current="page"{% endif %} class="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 sm:gap-2 sm:px-4 {% if admin_section == 'inventory' %}bg-brand-800 text-white shadow-sm{% else %}text-slate-700 hover:bg-white/80 hover:text-brand-900{% endif %}">
+        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-box"></use></svg>
+        Inventory
+      </a>
+      <a href="{{ url_for('main.ledger', slug=shop.slug) }}" {% if admin_section == 'ledger' %}aria-current="page"{% endif %} class="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 sm:gap-2 sm:px-4 {% if admin_section == 'ledger' %}bg-brand-800 text-white shadow-sm{% else %}text-slate-700 hover:bg-white/80 hover:text-brand-900{% endif %}">
+        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-receipt"></use></svg>
+        <span class="sm:hidden">Debts</span>
+        <span class="hidden sm:inline">Debts &amp; Suppliers</span>
+      </a>
+      <a href="{{ url_for('main.credit_controls', slug=shop.slug) }}" {% if admin_section == 'credit' %}aria-current="page"{% endif %} class="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-extrabold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 sm:gap-2 sm:px-4 {% if admin_section == 'credit' %}bg-brand-800 text-white shadow-sm{% else %}text-slate-700 hover:bg-white/80 hover:text-brand-900{% endif %}">
+        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-shield"></use></svg>
+        Credit
+      </a>
+    </div>
+  </nav>

@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Master Control · DukaFlow{% endblock %}
+{% block description %}DukaFlow team control panel for managing client shops.{% endblock %}
+
+{% block header %}
+<header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950 text-white">
+  <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <a href="{{ url_for('main.master_control') }}" class="flex min-w-0 items-center gap-2.5 rounded-xl pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white shadow-sm">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-shield"></use></svg>
+      </span>
+      <span class="min-w-0">
+        <span class="block truncate text-base font-black leading-tight tracking-tight">Duka<span class="text-brand-300">Flow</span></span>
+        <span class="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-300">Master Control</span>
+      </span>
+    </a>
+
+    <div class="flex shrink-0 items-center gap-1">
+      <a href="{{ url_for('main.landing') }}" class="hidden min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 sm:inline-flex">
+        View site
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"></use></svg>
+      </a>
+      <span class="hidden items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 lg:inline-flex">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+        {{ master_username }}
+      </span>
+      <form method="post" action="{{ url_for('main.master_logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400" aria-label="Sign out of Master Control">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-logout"></use></svg>
+          <span class="hidden sm:inline">Sign out</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-amber-700">Super-admin</p>
+      <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Client shops</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Create new shops, extend subscriptions, pause catalogues and reset owner PINs. Every change takes effect immediately.</p>
+    </div>
+    <button type="button" data-open-create class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+      Create new shop
+    </button>
+  </div>
+
+  <dl class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <dt class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Total shops</dt>
+      <dd class="mt-2 text-2xl font-black tracking-tight text-slate-950">{{ counts.total }}</dd>
+    </div>
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
+      <dt class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-emerald-800">Live catalogues</dt>
+      <dd class="mt-2 text-2xl font-black tracking-tight text-emerald-950">{{ counts.live }}</dd>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <dt class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Paused by admin</dt>
+      <dd class="mt-2 text-2xl font-black tracking-tight text-slate-950">{{ counts.paused }}</dd>
+    </div>
+    <div class="rounded-2xl border border-red-200 bg-red-50/70 p-4 shadow-sm">
+      <dt class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-red-800">Expired subscriptions</dt>
+      <dd class="mt-2 text-2xl font-black tracking-tight text-red-950">{{ counts.expired }}</dd>
+    </div>
+  </dl>
+  <p class="mt-2 px-1 text-xs text-slate-500">A catalogue is live only when the shop is active and its subscription has not expired.</p>
+
+  {% if shops %}
+    <div class="mt-6 grid gap-4 xl:grid-cols-2">
+      {% for shop in shops %}
+        {% set key = shop.status_key %}
+        <article class="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                {% if key == 'active' %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>Active</span>
+                {% elif key == 'expired' %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-red-700 ring-1 ring-inset ring-red-600/20"><span class="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true"></span>Expired</span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 ring-1 ring-inset ring-slate-500/20"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-pause"></use></svg>Paused</span>
+                {% endif %}
+                {% if shop.is_expiring_soon %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800 ring-1 ring-inset ring-amber-600/20"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-clock"></use></svg>Expiring soon</span>
+                {% endif %}
+              </div>
+              <h2 class="mt-2.5 text-lg font-black leading-snug text-slate-950">{{ shop.name }}</h2>
+              <p class="mt-0.5 break-all text-xs font-semibold text-slate-500">/shop/{{ shop.slug }} <span aria-hidden="true">&middot;</span> {{ shop.category }}</p>
+            </div>
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-slate-100 text-sm font-black text-slate-700">{{ shop.name[:1]|upper }}</span>
+          </div>
+
+          <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Owner</dt>
+              <dd class="mt-0.5 truncate font-bold text-slate-900">{{ shop.owner_name }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Owner phone (M-Pesa)</dt>
+              <dd class="mt-0.5 font-bold text-slate-900"><a href="tel:+{{ shop.owner_phone }}" class="rounded hover:text-brand-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">{{ shop.owner_phone|phone_fmt }}</a></dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Shop WhatsApp</dt>
+              <dd class="mt-0.5 font-bold text-slate-900"><a href="https://wa.me/{{ shop.whatsapp_number }}" target="_blank" rel="noopener noreferrer" class="rounded hover:text-brand-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">{{ shop.whatsapp_number|phone_fmt }}</a></dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Subscription expiry</dt>
+              <dd class="mt-0.5 font-bold text-slate-900">{{ shop.subscription_expires_at|datetime_ke }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Days remaining</dt>
+              <dd class="mt-0.5 font-black {% if shop.is_subscription_expired %}text-red-700{% elif shop.is_expiring_soon %}text-amber-700{% else %}text-emerald-700{% endif %}">
+                {% if shop.is_subscription_expired %}0 days (expired){% else %}{{ shop.days_remaining }} day{{ '' if shop.days_remaining == 1 else 's' }}{% endif %}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Joined</dt>
+              <dd class="mt-0.5 font-bold text-slate-900">{{ shop.created_at|date_ke }}</dd>
+            </div>
+          </dl>
+
+          {% if key == 'paused' and shop.is_subscription_expired %}
+            <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-900">This shop is paused and its subscription is expired. Extend the subscription, then unpause it to make the catalogue live.</p>
+          {% endif %}
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <form method="post" action="{{ url_for('main.master_extend_shop', shop_id=shop.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="days" value="14">
+              <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-extrabold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Extend {{ shop.name }} by 14 days">+14 days</button>
+            </form>
+            <form method="post" action="{{ url_for('main.master_extend_shop', shop_id=shop.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="days" value="30">
+              <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2" aria-label="Extend {{ shop.name }} by 30 days">+30 days</button>
+            </form>
+            <form method="post" action="{{ url_for('main.master_toggle_shop', shop_id=shop.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="{{ 'Unpause' if not shop.is_active else 'Pause' }} {{ shop.name }}">
+                {% if shop.is_active %}
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-pause"></use></svg>
+                  Pause
+                {% else %}
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg>
+                  Unpause
+                {% endif %}
+              </button>
+            </form>
+            <button type="button" data-reset-pin data-shop-id="{{ shop.id }}" data-shop-name="{{ shop.name }}" data-reset-url="{{ url_for('main.master_reset_shop_pin', shop_id=shop.id) }}" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 text-xs font-extrabold text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500" aria-label="Reset owner PIN for {{ shop.name }}">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-lock"></use></svg>
+              Reset PIN
+            </button>
+            <a href="{{ url_for('main.shop_catalogue', slug=shop.slug) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-brand-800 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="View catalogue for {{ shop.name }} (opens in a new tab)">
+              View catalogue
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-external"></use></svg>
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:p-10">
+      <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-store"></use></svg>
+      </span>
+      <h2 class="mt-4 text-xl font-black text-slate-950">No client shops yet.</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">Create the first shop. DukaFlow will generate its own catalogue link and a 14-day subscription.</p>
+      <button type="button" data-open-create class="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+        Create the first shop
+      </button>
+    </div>
+  {% endif %}
+
+  <p class="mt-8 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-500">
+    <strong class="font-extrabold text-slate-700">How extensions work:</strong> an active subscription is extended from its current expiry date. An expired subscription is extended from today. Paused shops stay paused until you press Unpause. Resetting a PIN signs out that shop's existing admin sessions.
+  </p>
+
+  <datalist id="master-category-options">
+    <option value="Hardware &amp; Building Materials"></option>
+    <option value="Hardware &amp; Auto Spares"></option>
+    <option value="Wholesale Shop"></option>
+    {% for option in category_suggestions %}
+      <option value="{{ option }}"></option>
+    {% endfor %}
+  </datalist>
+
+  {# ------------------------------------------------------------------ #}
+  {# Create shop dialog                                                #}
+  {# ------------------------------------------------------------------ #}
+  {% set fd = master_state.formData %}
+  <dialog id="create-shop-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-amber-700">Onboarding</p>
+          <h2 class="mt-1 text-xl font-black text-slate-950">Create a new client shop</h2>
+          <p class="mt-1 text-sm leading-relaxed text-slate-600">DukaFlow generates the shop link automatically and starts a 14-day subscription.</p>
+        </div>
+        <button type="button" data-close-dialog class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Close create shop dialog">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      {% if master_state.openModal == 'create' and master_state.formErrors.get('_form') %}
+        <p class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ master_state.formErrors.get('_form') }}</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('main.master_create_shop') }}" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="create-name" class="block text-sm font-extrabold text-slate-800">Shop name</label>
+            <input id="create-name" name="name" type="text" required maxlength="120" autocomplete="off" value="{{ fd.get('name', '') if master_state.openModal == 'create' else '' }}" placeholder="e.g. Rift Valley Hardware" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('name') %}aria-invalid="true" aria-describedby="create-name-error"{% endif %}>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('name') %}<p id="create-name-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('name') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="create-category" class="block text-sm font-extrabold text-slate-800">Shop category</label>
+            <input id="create-category" name="category" type="text" required maxlength="80" autocomplete="off" list="master-category-options" value="{{ fd.get('category', '') if master_state.openModal == 'create' else '' }}" placeholder="e.g. Hardware &amp; Building Materials" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('category') %}aria-invalid="true" aria-describedby="create-category-error"{% endif %}>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('category') %}<p id="create-category-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('category') }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="create-whatsapp" class="block text-sm font-extrabold text-slate-800">Shop WhatsApp number</label>
+            <input id="create-whatsapp" name="whatsapp_number" type="tel" required maxlength="20" autocomplete="off" value="{{ fd.get('whatsapp_number', '') if master_state.openModal == 'create' else '' }}" placeholder="254712345678" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('whatsapp_number') %}aria-invalid="true" aria-describedby="create-whatsapp-error"{% endif %}>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-500">Format: 2547XXXXXXXX. This is where customer orders arrive.</p>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('whatsapp_number') %}<p id="create-whatsapp-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('whatsapp_number') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="create-owner-phone" class="block text-sm font-extrabold text-slate-800">Owner phone (M-Pesa)</label>
+            <input id="create-owner-phone" name="owner_phone" type="tel" required maxlength="20" autocomplete="off" value="{{ fd.get('owner_phone', '') if master_state.openModal == 'create' else '' }}" placeholder="0712345678" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('owner_phone') %}aria-invalid="true" aria-describedby="create-owner-phone-error"{% endif %}>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-500">Used to verify M-Pesa renewal payments.</p>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('owner_phone') %}<p id="create-owner-phone-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('owner_phone') }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label for="create-owner-name" class="block text-sm font-extrabold text-slate-800">Owner name</label>
+          <input id="create-owner-name" name="owner_name" type="text" required maxlength="120" autocomplete="off" value="{{ fd.get('owner_name', '') if master_state.openModal == 'create' else '' }}" placeholder="e.g. Grace Wanjiku" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('owner_name') %}aria-invalid="true" aria-describedby="create-owner-name-error"{% endif %}>
+          {% if master_state.openModal == 'create' and master_state.formErrors.get('owner_name') %}<p id="create-owner-name-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('owner_name') }}</p>{% endif %}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="create-pin" class="block text-sm font-extrabold text-slate-800">Initial shop PIN</label>
+            <input id="create-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="4 to 6 digits" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('pin') %}aria-invalid="true" aria-describedby="create-pin-error"{% endif %}>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('pin') %}<p id="create-pin-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('pin') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="create-pin-confirm" class="block text-sm font-extrabold text-slate-800">Confirm PIN</label>
+            <input id="create-pin-confirm" name="pin_confirm" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="Type it again" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if master_state.openModal == 'create' and master_state.formErrors.get('pin_confirm') %}aria-invalid="true" aria-describedby="create-pin-confirm-error"{% endif %}>
+            {% if master_state.openModal == 'create' and master_state.formErrors.get('pin_confirm') %}<p id="create-pin-confirm-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('pin_confirm') }}</p>{% endif %}
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-slate-500">The PIN is hashed with scrypt before it is saved. Share it with the shop owner privately over a trusted channel.</p>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Cancel</button>
+          <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+            Create shop
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  {# ------------------------------------------------------------------ #}
+  {# Reset PIN dialog                                                  #}
+  {# ------------------------------------------------------------------ #}
+  <dialog id="reset-pin-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-red-700">Security</p>
+          <h2 class="mt-1 text-xl font-black text-slate-950">Reset owner PIN</h2>
+        </div>
+        <button type="button" data-close-dialog class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Close reset PIN dialog">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <p class="mt-3 text-sm leading-relaxed text-slate-600">Set a new 4 to 6 digit PIN for <strong id="reset-shop-name" class="font-extrabold text-slate-900">this shop</strong>. Existing admin sessions for this shop will be signed out.</p>
+
+      {% if master_state.openModal == 'reset-pin' and master_state.formErrors.get('_form') %}
+        <p data-reset-error="_form" class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ master_state.formErrors.get('_form') }}</p>
+      {% else %}
+        <p data-reset-error="_form" hidden class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert"></p>
+      {% endif %}
+
+      <form id="reset-pin-form" method="post" action="" class="mt-4 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+          <label for="reset-new-pin" class="block text-sm font-extrabold text-slate-800">New PIN</label>
+          <input id="reset-new-pin" name="new_pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="4 to 6 digits" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+          {% if master_state.openModal == 'reset-pin' and master_state.formErrors.get('new_pin') %}
+            <p data-reset-error="new_pin" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('new_pin') }}</p>
+          {% else %}
+            <p data-reset-error="new_pin" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label for="reset-confirm-pin" class="block text-sm font-extrabold text-slate-800">Confirm new PIN</label>
+          <input id="reset-confirm-pin" name="new_pin_confirm" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="new-password" placeholder="Type it again" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold tracking-[0.2em] text-slate-900 shadow-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+          {% if master_state.openModal == 'reset-pin' and master_state.formErrors.get('new_pin_confirm') %}
+            <p data-reset-error="new_pin_confirm" class="mt-1.5 text-sm font-semibold text-red-700">{{ master_state.formErrors.get('new_pin_confirm') }}</p>
+          {% else %}
+            <p data-reset-error="new_pin_confirm" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          {% endif %}
+        </div>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Cancel</button>
+          <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-lock"></use></svg>
+            Reset PIN
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</div>
+
+<script type="application/json" id="master-state">{{ master_state|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    'use strict';
+
+    var createDialog = document.getElementById('create-shop-dialog');
+    var resetDialog = document.getElementById('reset-pin-dialog');
+    var resetForm = document.getElementById('reset-pin-form');
+    var resetShopName = document.getElementById('reset-shop-name');
+
+    function showDialog(dialog) {
+      if (!dialog) return;
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-open-create]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        showDialog(createDialog);
+        var firstField = document.getElementById('create-name');
+        if (firstField) firstField.focus();
+      });
+    });
+
+    function clearResetErrors() {
+      if (!resetDialog) return;
+      resetDialog.querySelectorAll('[data-reset-error]').forEach(function (element) {
+        element.textContent = '';
+        element.hidden = true;
+      });
+    }
+
+    function openReset(button, keepErrors) {
+      if (!button || !resetDialog || !resetForm) return;
+      resetForm.action = button.dataset.resetUrl || '';
+      if (resetShopName) resetShopName.textContent = button.dataset.shopName || 'this shop';
+      resetForm.reset();
+      if (!keepErrors) clearResetErrors();
+      showDialog(resetDialog);
+      var firstField = document.getElementById('reset-new-pin');
+      if (firstField) firstField.focus();
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-reset-pin]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        openReset(button, false);
+      });
+    });
+
+    var state = {};
+    var stateNode = document.getElementById('master-state');
+    if (stateNode) {
+      try {
+        state = JSON.parse(stateNode.textContent || '{}');
+      } catch (error) {
+        state = {};
+      }
+    }
+
+    if (state.openModal === 'create') {
+      showDialog(createDialog);
+    } else if (state.openModal === 'reset-pin' && state.resetShopId !== null && state.resetShopId !== undefined) {
+      var resetButton = document.querySelector('[data-reset-pin][data-shop-id="' + state.resetShopId + '"]');
+      if (resetButton) openReset(resetButton, true);
+    }
+  })();
+</script>
+{% endblock %}

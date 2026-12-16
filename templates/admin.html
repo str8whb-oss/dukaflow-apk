@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory · {{ shop.name }} · DukaFlow{% endblock %}
+{% block description %}Manage stock, prices and item details for {{ shop.name }}.{% endblock %}
+
+{% block header %}
+  {% set admin_section = 'inventory' %}
+  {% include "_admin_nav.html" %}
+{% endblock %}
+
+{% block content %}
+<div id="inventory-app"
+     class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8"
+     data-stock-url-template="{{ url_for('main.update_product_stock', slug=shop.slug, product_id=0) }}"
+     data-login-url="{{ url_for('main.shop_login', slug=shop.slug) }}">
+
+  {% include "_renewal_banner.html" %}
+
+  <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-700">Inventory manager</p>
+      <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Stock &amp; prices</h1>
+      <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Tap <strong class="font-extrabold text-slate-800">&minus;1</strong> or <strong class="font-extrabold text-slate-800">+1</strong> as items move. Changes appear on your live catalogue immediately.</p>
+    </div>
+    <button type="button" data-open-add class="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+      Add new item
+    </button>
+  </div>
+
+  <dl class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <dt class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-800"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-box"></use></svg></span>
+        Items
+      </dt>
+      <dd class="mt-3 break-words text-2xl font-black tracking-tight text-slate-950">{{ stats.total }}</dd>
+      <dd class="mt-0.5 text-xs font-medium text-slate-500">In your catalogue</dd>
+    </div>
+    <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <dt class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-banknote"></use></svg></span>
+        Stock value
+      </dt>
+      <dd class="mt-3 break-words text-xl font-black tracking-tight text-slate-950 sm:text-2xl">{{ stats.stock_value|kes }}</dd>
+      <dd class="mt-0.5 text-xs font-medium text-slate-500">Retail value on hand</dd>
+    </div>
+    <div class="min-w-0 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm">
+      <dt class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-amber-800">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-800"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg></span>
+        Low stock
+      </dt>
+      <dd class="mt-3 text-2xl font-black tracking-tight text-amber-950">{{ stats.low }}</dd>
+      <dd class="mt-0.5 text-xs font-medium text-amber-800/80">At or below alert level</dd>
+    </div>
+    <div class="min-w-0 rounded-2xl border border-red-200 bg-red-50/70 p-4 shadow-sm">
+      <dt class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-red-800">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-red-100 text-red-700"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg></span>
+        Out of stock
+      </dt>
+      <dd class="mt-3 text-2xl font-black tracking-tight text-red-950">{{ stats.out }}</dd>
+      <dd class="mt-0.5 text-xs font-medium text-red-800/80">Needs restocking now</dd>
+    </div>
+  </dl>
+
+  {% if products %}
+    <div class="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative w-full sm:max-w-md">
+        <label for="inventory-search" class="sr-only">Search inventory by item, SKU or category</label>
+        <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="inventory-search" type="search" autocomplete="off" placeholder="Search by item, SKU or category" aria-controls="inventory-list" class="block h-12 w-full rounded-2xl border border-slate-300 bg-white pl-11 pr-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+      </div>
+      <p id="inventory-count" class="text-xs font-bold text-slate-500" aria-live="polite">Showing {{ stats.total }} of {{ stats.total }} item{{ '' if stats.total == 1 else 's' }}</p>
+    </div>
+  {% endif %}
+
+  <div id="inventory-empty" hidden class="mt-5 rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+    <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-search"></use></svg>
+    </span>
+    <h2 class="mt-3 text-lg font-black text-slate-950">No items match your search.</h2>
+    <p class="mt-1 text-sm text-slate-600">Try a shorter word, a different SKU, or a category name.</p>
+    <button type="button" data-inventory-clear class="mt-4 inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-800 transition hover:border-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">Clear search</button>
+  </div>
+
+  <div id="inventory-list" class="mt-4 grid gap-4 lg:grid-cols-2">
+    {% for p in products %}
+      <article class="inventory-card flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+               data-product-id="{{ p.id }}"
+               data-name="{{ p.name }}"
+               data-sku="{{ p.sku or '' }}"
+               data-category="{{ p.category }}"
+               data-price="{{ p.price_kes }}"
+               data-stock="{{ p.stock_qty }}"
+               data-low-stock="{{ p.low_stock_threshold }}"
+               data-edit-url="{{ url_for('main.edit_product', slug=shop.slug, product_id=p.id) }}"
+               data-delete-url="{{ url_for('main.delete_product', slug=shop.slug, product_id=p.id) }}"
+               data-search="{{ (p.name ~ ' ' ~ (p.sku or '') ~ ' ' ~ p.category)|lower }}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <span class="inline-flex max-w-full truncate rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-brand-800">{{ p.category }}</span>
+            <h2 class="mt-2 text-base font-extrabold leading-snug text-slate-950 sm:text-lg">{{ p.name }}</h2>
+            <p class="mt-1 text-xs font-medium text-slate-500">SKU: {{ p.sku or 'Not set' }} <span aria-hidden="true">&middot;</span> Low-stock alert at {{ p.low_stock_threshold }}</p>
+          </div>
+          {% if p.stock_qty <= 0 %}
+            <span data-stock-badge class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 ring-1 ring-inset ring-red-600/20"><span class="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true"></span>Out of Stock</span>
+          {% elif p.stock_qty <= p.low_stock_threshold %}
+            <span data-stock-badge class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-800 ring-1 ring-inset ring-amber-600/20"><span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>Low Stock: {{ p.stock_qty }}</span>
+          {% else %}
+            <span data-stock-badge class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>In Stock: {{ p.stock_qty }}</span>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-slate-100 pt-4">
+          <div class="min-w-0">
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Price</p>
+            <p class="mt-0.5 text-xl font-black tracking-tight text-slate-950">{{ p.price_kes|kes }}</p>
+          </div>
+          <div class="flex items-center gap-1.5" role="group" aria-label="Adjust stock for {{ p.name }}">
+            <button type="button" data-stock-btn data-delta="-1" class="inline-flex min-h-12 min-w-14 items-center justify-center rounded-2xl border border-slate-300 bg-white px-3 text-base font-black text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none" aria-label="Decrease stock for {{ p.name }} by 1" {% if p.stock_qty <= 0 %}disabled{% endif %}>&minus;1</button>
+            <output data-stock-value class="min-w-12 text-center text-xl font-black text-slate-950" aria-live="polite" aria-label="Current stock for {{ p.name }}">{{ p.stock_qty }}</output>
+            <button type="button" data-stock-btn data-delta="1" class="inline-flex min-h-12 min-w-14 items-center justify-center rounded-2xl border border-slate-300 bg-white px-3 text-base font-black text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none" aria-label="Increase stock for {{ p.name }} by 1">+1</button>
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p data-updated class="text-[11px] leading-relaxed text-slate-500">Updated {{ p.updated_at|datetime_ke }}</p>
+          <div class="flex shrink-0 items-center gap-1">
+            <button type="button" data-edit-item class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-brand-800 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Edit {{ p.name }}">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-pencil"></use></svg>
+              Edit
+            </button>
+            <button type="button" data-delete-item class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500" aria-label="Delete {{ p.name }}">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-trash"></use></svg>
+              Delete
+            </button>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if not products %}
+    <div class="mt-6 rounded-3xl border border-dashed border-brand-300 bg-white p-8 text-center shadow-sm sm:p-10">
+      <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-800">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-box"></use></svg>
+      </span>
+      <h2 class="mt-4 text-xl font-black text-slate-950">Your inventory is empty.</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">Add your first item so customers can see its price and stock on your live catalogue.</p>
+      <button type="button" data-open-add class="mt-5 inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+        Add your first item
+      </button>
+    </div>
+  {% endif %}
+
+  <datalist id="category-options">
+    {% for option in (categories + (category_suggestions|list))|unique %}
+      <option value="{{ option }}"></option>
+    {% endfor %}
+  </datalist>
+
+  {# ------------------------------------------------------------------ #}
+  {# Add item dialog                                                    #}
+  {# ------------------------------------------------------------------ #}
+  <dialog id="add-item-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-700">New inventory item</p>
+          <h2 class="mt-1 text-xl font-black text-slate-950">Add new item</h2>
+          <p class="mt-1 text-sm leading-relaxed text-slate-600">It will appear on your public catalogue straight away.</p>
+        </div>
+        <button type="button" data-close-dialog class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Close add item dialog">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      {% if admin_state.openModal == 'add' and admin_state.formErrors.get('_form') %}
+        <p class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ admin_state.formErrors.get('_form') }}</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('main.create_product', slug=shop.slug) }}" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+          <label for="add-name" class="block text-sm font-extrabold text-slate-800">Item name</label>
+          <input id="add-name" name="name" type="text" required maxlength="120" autocomplete="off" value="{{ admin_state.formData.get('name', '') if admin_state.openModal == 'add' else '' }}" placeholder="e.g. Dangote Cement 50kg" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('name') %}aria-invalid="true" aria-describedby="add-name-error"{% endif %}>
+          {% if admin_state.openModal == 'add' and admin_state.formErrors.get('name') %}<p id="add-name-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('name') }}</p>{% endif %}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="add-sku" class="block text-sm font-extrabold text-slate-800">SKU <span class="font-medium text-slate-400">(optional)</span></label>
+            <input id="add-sku" name="sku" type="text" maxlength="60" autocomplete="off" value="{{ admin_state.formData.get('sku', '') if admin_state.openModal == 'add' else '' }}" placeholder="e.g. CEM-DAN-50" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('sku') %}aria-invalid="true" aria-describedby="add-sku-error"{% endif %}>
+            {% if admin_state.openModal == 'add' and admin_state.formErrors.get('sku') %}<p id="add-sku-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('sku') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="add-category" class="block text-sm font-extrabold text-slate-800">Category</label>
+            <input id="add-category" name="category" type="text" required maxlength="80" autocomplete="off" list="category-options" value="{{ admin_state.formData.get('category', '') if admin_state.openModal == 'add' else '' }}" placeholder="e.g. Cement &amp; Aggregates" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('category') %}aria-invalid="true" aria-describedby="add-category-error"{% endif %}>
+            {% if admin_state.openModal == 'add' and admin_state.formErrors.get('category') %}<p id="add-category-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('category') }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="sm:col-span-1">
+            <label for="add-price" class="block text-sm font-extrabold text-slate-800">Price (KES)</label>
+            <input id="add-price" name="price_kes" type="number" inputmode="numeric" min="0" max="{{ max_kes }}" step="1" required value="{{ admin_state.formData.get('price_kes', '') if admin_state.openModal == 'add' else '' }}" placeholder="780" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('price_kes') %}aria-invalid="true" aria-describedby="add-price-error"{% endif %}>
+            {% if admin_state.openModal == 'add' and admin_state.formErrors.get('price_kes') %}<p id="add-price-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('price_kes') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="add-stock" class="block text-sm font-extrabold text-slate-800">Stock in hand</label>
+            <input id="add-stock" name="stock_qty" type="number" inputmode="numeric" min="0" max="1000000" step="1" required value="{{ admin_state.formData.get('stock_qty', '0') if admin_state.openModal == 'add' else '0' }}" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('stock_qty') %}aria-invalid="true" aria-describedby="add-stock-error"{% endif %}>
+            {% if admin_state.openModal == 'add' and admin_state.formErrors.get('stock_qty') %}<p id="add-stock-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('stock_qty') }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="add-threshold" class="block text-sm font-extrabold text-slate-800">Low-stock alert</label>
+            <input id="add-threshold" name="low_stock_threshold" type="number" inputmode="numeric" min="0" max="100000" step="1" required value="{{ admin_state.formData.get('low_stock_threshold', '5') if admin_state.openModal == 'add' else '5' }}" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" {% if admin_state.openModal == 'add' and admin_state.formErrors.get('low_stock_threshold') %}aria-invalid="true" aria-describedby="add-threshold-error"{% endif %}>
+            {% if admin_state.openModal == 'add' and admin_state.formErrors.get('low_stock_threshold') %}<p id="add-threshold-error" class="mt-1.5 text-sm font-semibold text-red-700">{{ admin_state.formErrors.get('low_stock_threshold') }}</p>{% endif %}
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-slate-500">The item shows a <span class="font-bold text-amber-700">Low Stock</span> badge when its stock is at or below the alert level.</p>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Cancel</button>
+          <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"></use></svg>
+            Save item
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  {# ------------------------------------------------------------------ #}
+  {# Edit item dialog                                                   #}
+  {# ------------------------------------------------------------------ #}
+  <dialog id="edit-item-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-700">Inventory item</p>
+          <h2 class="mt-1 text-xl font-black text-slate-950">Edit price &amp; details</h2>
+          <p id="edit-item-context" class="mt-1 text-sm leading-relaxed text-slate-600">Update this item's details.</p>
+        </div>
+        <button type="button" data-close-dialog class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Close edit item dialog">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <p id="edit-form-error" data-edit-error="_form" hidden class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert"></p>
+
+      <form id="edit-item-form" method="post" action="" class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+          <label for="edit-name" class="block text-sm font-extrabold text-slate-800">Item name</label>
+          <input id="edit-name" name="name" type="text" required maxlength="120" autocomplete="off" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+          <p data-edit-error="name" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="edit-sku" class="block text-sm font-extrabold text-slate-800">SKU <span class="font-medium text-slate-400">(optional)</span></label>
+            <input id="edit-sku" name="sku" type="text" maxlength="60" autocomplete="off" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+            <p data-edit-error="sku" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          </div>
+          <div>
+            <label for="edit-category" class="block text-sm font-extrabold text-slate-800">Category</label>
+            <input id="edit-category" name="category" type="text" required maxlength="80" autocomplete="off" list="category-options" class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+            <p data-edit-error="category" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="edit-price" class="block text-sm font-extrabold text-slate-800">Price (KES)</label>
+            <input id="edit-price" name="price_kes" type="number" inputmode="numeric" min="0" max="{{ max_kes }}" step="1" required class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+            <p data-edit-error="price_kes" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          </div>
+          <div>
+            <label for="edit-threshold" class="block text-sm font-extrabold text-slate-800">Low-stock alert</label>
+            <input id="edit-threshold" name="low_stock_threshold" type="number" inputmode="numeric" min="0" max="100000" step="1" required class="mt-1.5 block h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base font-bold text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100">
+            <p data-edit-error="low_stock_threshold" hidden class="mt-1.5 text-sm font-semibold text-red-700"></p>
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-slate-500">To change stock, close this dialog and use the <strong class="font-bold text-slate-700">&minus;1</strong> and <strong class="font-bold text-slate-700">+1</strong> buttons. That keeps stock changes safe when several devices are used.</p>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Cancel</button>
+          <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-check"></use></svg>
+            Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  {# ------------------------------------------------------------------ #}
+  {# Delete confirmation dialog                                         #}
+  {# ------------------------------------------------------------------ #}
+  <dialog id="delete-item-dialog" class="app-modal m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl">
+    <div class="p-5 sm:p-6">
+      <span class="grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-700">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-trash"></use></svg>
+      </span>
+      <h2 class="mt-4 text-xl font-black text-slate-950">Delete this item?</h2>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600">Delete <strong id="delete-item-name" class="font-extrabold text-slate-900"></strong>? It will disappear from your inventory and public catalogue. This cannot be undone.</p>
+      <form id="delete-item-form" method="post" action="" class="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="button" data-close-dialog class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100">Keep item</button>
+        <button type="submit" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-trash"></use></svg>
+          Delete item
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
+    <div id="inventory-toast" hidden class="pointer-events-auto max-w-md rounded-2xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-2xl" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script type="application/json" id="admin-state">{{ admin_state|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    'use strict';
+
+    var app = document.getElementById('inventory-app');
+    if (!app) return;
+
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.content : '';
+    var stockUrlTemplate = app.dataset.stockUrlTemplate || '';
+    var loginUrl = app.dataset.loginUrl || '/';
+
+    function stockUrl(productId) {
+      return stockUrlTemplate.replace('/0/stock', '/' + productId + '/stock');
+    }
+
+    function showDialog(dialog) {
+      if (!dialog) return;
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+
+    /* ------------------------------------------------------------------
+       Inventory search (client-side, zero reload)
+       ------------------------------------------------------------------ */
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.inventory-card'));
+    var searchInput = document.getElementById('inventory-search');
+    var inventoryEmpty = document.getElementById('inventory-empty');
+    var inventoryCount = document.getElementById('inventory-count');
+
+    function normalize(value) {
+      return String(value || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    var haystacks = new Map(cards.map(function (card) {
+      return [card, normalize(card.dataset.search || '')];
+    }));
+
+    function applyInventoryFilter() {
+      if (!searchInput) return;
+      var query = normalize(searchInput.value);
+      var visible = 0;
+      cards.forEach(function (card) {
+        var show = !query || haystacks.get(card).indexOf(query) !== -1;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (inventoryCount) {
+        inventoryCount.textContent = 'Showing ' + visible + ' of ' + cards.length + ' item' + (cards.length === 1 ? '' : 's');
+      }
+      if (inventoryEmpty) {
+        inventoryEmpty.hidden = !(query && visible === 0);
+      }
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyInventoryFilter);
+      searchInput.addEventListener('search', applyInventoryFilter);
+    }
+    Array.prototype.slice.call(document.querySelectorAll('[data-inventory-clear]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!searchInput) return;
+        searchInput.value = '';
+        applyInventoryFilter();
+        searchInput.focus();
+      });
+    });
+
+    /* ------------------------------------------------------------------
+       Stock adjustments: fetch POST with CSRF header
+       ------------------------------------------------------------------ */
+    var toast = document.getElementById('inventory-toast');
+    var toastTimer = null;
+
+    function showToast(message, type) {
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'pointer-events-auto max-w-md rounded-2xl px-4 py-3 text-sm font-bold shadow-2xl ' +
+        (type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white');
+      toast.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(function () {
+        toast.hidden = true;
+      }, 4500);
+    }
+
+    function stockMeta(qty, lowStock) {
+      if (qty <= 0) {
+        return {
+          label: 'Out of Stock',
+          classes: 'bg-red-50 text-red-700 ring-red-600/20',
+          dot: 'bg-red-500'
+        };
+      }
+      if (qty <= lowStock) {
+        return {
+          label: 'Low Stock: ' + qty,
+          classes: 'bg-amber-50 text-amber-800 ring-amber-600/20',
+          dot: 'bg-amber-500'
+        };
+      }
+      return {
+        label: 'In Stock: ' + qty,
+        classes: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        dot: 'bg-emerald-500'
+      };
+    }
+
+    function setBusy(card, busy) {
+      card.setAttribute('aria-busy', busy ? 'true' : 'false');
+      var currentStock = Number(card.dataset.stock) || 0;
+      card.querySelectorAll('[data-stock-btn]').forEach(function (button) {
+        var delta = Number(button.dataset.delta);
+        button.disabled = busy || (delta < 0 && currentStock <= 0);
+      });
+    }
+
+    function applyProductState(card, product) {
+      card.dataset.stock = String(product.stock_qty);
+      if (typeof product.low_stock_threshold !== 'undefined') {
+        card.dataset.lowStock = String(product.low_stock_threshold);
+      }
+
+      var stockValue = card.querySelector('[data-stock-value]');
+      if (stockValue) stockValue.textContent = String(product.stock_qty);
+
+      var badge = card.querySelector('[data-stock-badge]');
+      if (badge) {
+        var meta = stockMeta(Number(product.stock_qty), Number(card.dataset.lowStock) || 0);
+        badge.className = 'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ring-1 ring-inset ' + meta.classes;
+        badge.replaceChildren();
+        var dot = document.createElement('span');
+        dot.className = 'h-1.5 w-1.5 rounded-full ' + meta.dot;
+        dot.setAttribute('aria-hidden', 'true');
+        badge.append(dot, document.createTextNode(meta.label));
+      }
+
+      var updated = card.querySelector('[data-updated]');
+      if (updated) updated.textContent = 'Stock updated just now';
+    }
+
+    function adjustStock(button) {
+      var card = button.closest('.inventory-card');
+      if (!card || card.getAttribute('aria-busy') === 'true') return;
+
+      var productId = Number(card.dataset.productId);
+      var delta = Number(button.dataset.delta);
+      if (delta !== 1 && delta !== -1) return;
+
+      setBusy(card, true);
+
+      fetch(stockUrl(productId), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRFToken': csrfToken,
+          'X-Requested-With': 'fetch'
+        },
+        body: JSON.stringify({ delta: delta })
+      })
+        .then(function (response) {
+          return response.json().catch(function () { return null; }).then(function (data) {
+            return { response: response, data: data };
+          });
+        })
+        .then(function (result) {
+          var response = result.response;
+          var data = result.data;
+
+          if (response.status === 401) {
+            window.location.href = loginUrl;
+            return;
+          }
+          if (!response.ok || !data || !data.ok) {
+            if (data && data.product) applyProductState(card, data.product);
+            var message = (data && data.error) || (response.status === 429
+              ? 'Too many stock updates. Wait a moment and try again.'
+              : 'Could not update stock. Please try again.');
+            showToast(message, 'error');
+            return;
+          }
+
+          applyProductState(card, data.product);
+          showToast(data.product.label + ' for ' + card.dataset.name + '.', 'success');
+        })
+        .catch(function () {
+          showToast('Network error. Check your connection and try again.', 'error');
+        })
+        .then(function () {
+          setBusy(card, false);
+        });
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-stock-btn]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        adjustStock(button);
+      });
+    });
+
+    /* ------------------------------------------------------------------
+       Add, edit and delete dialogs
+       ------------------------------------------------------------------ */
+    var addDialog = document.getElementById('add-item-dialog');
+    var editDialog = document.getElementById('edit-item-dialog');
+    var deleteDialog = document.getElementById('delete-item-dialog');
+    var editForm = document.getElementById('edit-item-form');
+    var deleteForm = document.getElementById('delete-item-form');
+
+    function parseState() {
+      var node = document.getElementById('admin-state');
+      if (!node) return {};
+      try {
+        return JSON.parse(node.textContent || '{}');
+      } catch (error) {
+        return {};
+      }
+    }
+    var state = parseState();
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-open-add]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        showDialog(addDialog);
+        var nameField = document.getElementById('add-name');
+        if (nameField) nameField.focus();
+      });
+    });
+
+    function clearEditErrors() {
+      editDialog.querySelectorAll('[data-edit-error]').forEach(function (element) {
+        element.textContent = '';
+        element.hidden = true;
+      });
+    }
+
+    function setEditError(key, message) {
+      var element = editDialog.querySelector('[data-edit-error="' + key + '"]');
+      if (element && message) {
+        element.textContent = message;
+        element.hidden = false;
+      }
+    }
+
+    function openEdit(card, formData, formErrors) {
+      if (!card || !editForm || !editDialog) return;
+
+      editForm.action = card.dataset.editUrl || '';
+      var context = document.getElementById('edit-item-context');
+      if (context) context.textContent = 'Update price and details for ' + (card.dataset.name || 'this item') + '.';
+
+      var fields = {
+        name: document.getElementById('edit-name'),
+        sku: document.getElementById('edit-sku'),
+        category: document.getElementById('edit-category'),
+        price_kes: document.getElementById('edit-price'),
+        low_stock_threshold: document.getElementById('edit-threshold')
+      };
+
+      fields.name.value = formData ? (formData.name || '') : (card.dataset.name || '');
+      fields.sku.value = formData ? (formData.sku || '') : (card.dataset.sku || '');
+      fields.category.value = formData ? (formData.category || '') : (card.dataset.category || '');
+      fields.price_kes.value = formData ? (formData.price_kes || '') : (card.dataset.price || '');
+      fields.low_stock_threshold.value = formData ? (formData.low_stock_threshold || '') : (card.dataset.lowStock || '');
+
+      clearEditErrors();
+      if (formErrors) {
+        Object.keys(formErrors).forEach(function (key) {
+          setEditError(key, formErrors[key]);
+        });
+      }
+
+      showDialog(editDialog);
+      fields.name.focus();
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-edit-item]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        openEdit(button.closest('.inventory-card'), null, null);
+      });
+    });
+
+    Array.prototype.slice.call(document.querySelectorAll('[data-delete-item]')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        var card = button.closest('.inventory-card');
+        if (!card || !deleteForm || !deleteDialog) return;
+        deleteForm.action = card.dataset.deleteUrl || '';
+        var nameNode = document.getElementById('delete-item-name');
+        if (nameNode) nameNode.textContent = card.dataset.name || 'this item';
+        showDialog(deleteDialog);
+      });
+    });
+
+    // Re-open the right dialog with server-side validation feedback.
+    if (state.openModal === 'add') {
+      showDialog(addDialog);
+    } else if (state.openModal === 'edit' && state.editProductId !== null && state.editProductId !== undefined) {
+      var editCard = cards.find(function (card) {
+        return Number(card.dataset.productId) === Number(state.editProductId);
+      });
+      if (editCard) openEdit(editCard, state.formData || {}, state.formErrors || {});
+    }
+
+    applyInventoryFilter();
+  })();
+</script>
+{% endblock %}

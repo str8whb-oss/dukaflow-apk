@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Shop admin sign in · {{ shop.name }} · DukaFlow{% endblock %}
+{% block description %}Sign in to manage {{ shop.name }} on DukaFlow.{% endblock %}
+
+{% block header %}
+<header class="border-b border-brand-950/10 bg-cream/90">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <a href="{{ url_for('main.shop_catalogue', slug=shop.slug) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold text-slate-600 transition hover:bg-white hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+      Back to shop
+    </a>
+    <a href="{{ url_for('main.landing') }}" class="flex min-h-11 items-center gap-2 rounded-xl px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
+      <span class="grid h-8 w-8 place-items-center rounded-xl bg-brand-800 text-white">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-store"></use></svg>
+      </span>
+      <span class="text-base font-black tracking-tight text-brand-950">Duka<span class="text-brand-600">Flow</span></span>
+    </a>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-16">
+  <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
+    <div class="flex items-center gap-4">
+      <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-800 text-xl font-black text-white shadow-sm">{{ shop.name[:1]|upper }}</span>
+      <div class="min-w-0">
+        <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-brand-700">Owner &amp; staff access</p>
+        <h1 class="mt-0.5 truncate text-xl font-black text-slate-950">{{ shop.name }}</h1>
+        <p class="truncate text-sm font-medium text-slate-500">{{ shop.category }}</p>
+      </div>
+    </div>
+
+    {% if not shop.catalogue_live %}
+      <div class="mt-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950" role="status">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-700" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <p>Your public catalogue is currently paused. You can still sign in to view your inventory, ledger and renewal details.</p>
+      </div>
+    {% endif %}
+
+    {% if shop.slug == 'savannah-hardware' %}
+      <div class="mt-5 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-sky-700" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-info"></use></svg>
+        <p>This is the demo shop. Staff PIN: <strong class="font-black tracking-wider">2468</strong>. Owner override PIN: <strong class="font-black tracking-wider">1357</strong> (for approving blocked credit entries in live demos).</p>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('main.shop_login', slug=shop.slug) }}" class="mt-6 space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div>
+        <label for="pin" class="block text-sm font-extrabold text-slate-800">Shop PIN</label>
+        <div class="relative mt-2">
+          <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required autocomplete="off" autofocus aria-describedby="pin-help" class="block h-16 w-full rounded-2xl border border-slate-300 bg-white px-4 pr-20 text-center text-3xl font-black tracking-[0.45em] text-slate-900 shadow-sm placeholder:text-slate-300 placeholder:tracking-[0.25em] focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="PIN">
+          <button type="button" id="toggle-pin" class="absolute inset-y-0 right-2 my-auto inline-flex h-11 items-center rounded-xl px-3 text-sm font-bold text-brand-800 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700" aria-label="Show PIN" aria-pressed="false">Show</button>
+        </div>
+        <p id="pin-help" class="mt-2 text-center text-xs leading-relaxed text-slate-500">Enter the 4 to 6 digit PIN for this shop. Never share it with anyone you do not trust.</p>
+      </div>
+
+      <button type="submit" class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-base font-extrabold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">
+        Sign in to admin
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+      </button>
+    </form>
+
+    <p class="mt-5 text-center text-sm text-slate-500">
+      Not the owner?
+      <a href="{{ url_for('main.shop_catalogue', slug=shop.slug) }}" class="font-extrabold text-brand-800 underline decoration-brand-300 underline-offset-2 hover:text-brand-950">View the customer catalogue</a>
+    </p>
+  </div>
+
+  <p class="mt-5 text-center text-xs leading-relaxed text-slate-500">Protected by rate limiting and a signed, HTTP-only session cookie.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var pin = document.getElementById('pin');
+    var toggle = document.getElementById('toggle-pin');
+    if (!pin || !toggle) return;
+    toggle.addEventListener('click', function () {
+      var show = pin.type === 'password';
+      pin.type = show ? 'text' : 'password';
+      toggle.textContent = show ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-label', show ? 'Hide PIN' : 'Show PIN');
+      toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+      pin.focus();
+    });
+  })();
+</script>
+{% endblock %}
